@@ -24,6 +24,7 @@
     "@upstash/redis": "^1.36.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
+    "heic-decode": "^2.1.0",
     "lucide-react": "^0.344.0",
     "next": "^16.0.7",
     "nodemailer": "^9.0.3",

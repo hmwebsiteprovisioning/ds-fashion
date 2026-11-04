@@ -70,7 +70,7 @@ export default function CheckoutPage() {
   const { user, isAuthenticated } = useAuth();
 
   const [step, setStep] = useState<Step>(1);
-  const [delivery, setDelivery] = useState('standard');
+  const [delivery, setDelivery] = useState('express');
   const [payment, setPayment] = useState('card');
   const [coupon, setCoupon] = useState('');
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -99,7 +99,7 @@ export default function CheckoutPage() {
         if (user.preferredDeliveryType === 'office') {
           preferredDelivery = 'office';
         } else if (user.preferredDeliveryType === 'address') {
-          preferredDelivery = 'standard';
+          preferredDelivery = 'express';
         }
       }
 
@@ -164,9 +164,8 @@ export default function CheckoutPage() {
   }, [isAuthenticated, user, econtData, form.econtOffice]);
 
   const DELIVERY_OPTIONS = useMemo(() => [
-    { id: 'standard', label: 'Стандартна доставка', sub: '2–3 работни дни', price: settings?.delivery_standard_price ?? 0, icon: <Truck className="text-black w-5 h-5" /> },
     { id: 'express', label: 'Експресна доставка', sub: '1 работен ден', price: settings?.delivery_express_price ?? 9.90, icon: <Zap className="text-black w-5 h-5" /> },
-    { id: 'office', label: 'До офис на Еконт', sub: '2–3 работни дни', price: settings?.delivery_office_price ?? 4.90, icon: <Package className="text-black w-5 h-5" /> },
+    { id: 'office', label: 'Офис на Еконт', sub: '1–2 работни дни', price: settings?.delivery_office_price ?? 4.90, icon: <Package className="text-black w-5 h-5" /> },
   ], [settings]);
 
   const PAYMENT_OPTIONS = useMemo(() => {
@@ -174,11 +173,8 @@ export default function CheckoutPage() {
     if (settings?.allow_card_payment ?? true) {
       options.push({ id: 'card', label: 'Плащане с карта', sub: 'Visa, Mastercard, Maestro', icon: <CreditCard className="text-black w-5 h-5" /> });
     }
-    if (settings?.allow_cod_payment ?? true) {
-      options.push({ id: 'cod', label: 'Наложен платеж', sub: 'Плащане при доставка', icon: <Banknote className="text-black w-5 h-5" /> });
-    }
     if (settings?.allow_bank_payment ?? true) {
-      options.push({ id: 'bank', label: 'Банков превод', sub: 'Плащане по банкови път', icon: <Landmark className="text-black w-5 h-5" /> });
+      options.push({ id: 'bank', label: 'Банков превод', sub: 'Плащане по банков път', icon: <Landmark className="text-black w-5 h-5" /> });
     }
     return options;
   }, [settings]);

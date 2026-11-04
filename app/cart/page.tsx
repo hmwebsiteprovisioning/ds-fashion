@@ -40,7 +40,7 @@ export default function CartPage() {
 
   const subtotal = totalPrice;
   const freeThreshold = settings?.free_delivery_threshold ?? 100;
-  const deliveryCost = settings?.delivery_standard_price ?? 9.90;
+  const deliveryCost = settings?.delivery_express_price ?? 9.90;
   const delivery = subtotal >= freeThreshold ? 0 : deliveryCost;
   const discount = appliedCoupon === 'SAVE10' ? subtotal * 0.10 : 0;
   const total = subtotal + delivery - discount;

@@ -1809,19 +1809,6 @@ export default function AdminSettingsPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: theme.colors.text }}>
-                  {language === 'bg' ? 'Цена за стандартна доставка (лв.)' : 'Standard Delivery Price (BGN)'}
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={settings.delivery_standard_price ?? 0.00}
-                  onChange={(e) => handleSettingChange('delivery_standard_price', parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-md border"
-                  style={{ backgroundColor: theme.colors.background, borderColor: theme.colors.border, color: theme.colors.text }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: theme.colors.text }}>
                   {language === 'bg' ? 'Цена за експресна доставка (лв.)' : 'Express Delivery Price (BGN)'}
                 </label>
                 <input
@@ -1861,17 +1848,6 @@ export default function AdminSettingsPage() {
                 />
                 <span style={{ color: theme.colors.text }}>
                   {language === 'bg' ? 'Плащане с карта' : 'Card Payment'}
-                </span>
-              </label>
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.allow_cod_payment ?? true}
-                  onChange={(e) => handleSettingChange('allow_cod_payment', e.target.checked)}
-                  className="w-5 h-5 accent-ds-gold"
-                />
-                <span style={{ color: theme.colors.text }}>
-                  {language === 'bg' ? 'Наложен платеж' : 'Cash on Delivery'}
                 </span>
               </label>
               <label className="flex items-center gap-3 cursor-pointer">

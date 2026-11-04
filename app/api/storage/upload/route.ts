@@ -107,44 +107,42 @@ export async function POST(request: NextRequest) {
     let finalContentType = file.type;
 
     const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+    const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.(heic|heif)$/i.test(file.name);
 
-    // Convert to AVIF if over 250KB (256,000 bytes) and not SVG
-    if (buffer.length > 250 * 1024 && !isSvg) {
+    // Convert raster images (HEIC, JPEG, PNG, etc.) to optimized WebP for maximum compression and 98%+ browser compatibility
+    if (!isSvg) {
       try {
         const sharp = (await import('sharp')).default;
-        
-        let quality = 80;
-        let avifBuffer = await sharp(buffer)
-          .avif({ quality, lossless: false })
+        let pipeline;
+
+        if (isHeic) {
+          const heicDecodeModule = await import('heic-decode');
+          const heicDecode = (heicDecodeModule as any).default || heicDecodeModule;
+          const decoded = await heicDecode({ buffer });
+          pipeline = sharp(Buffer.from(decoded.data), {
+            raw: {
+              width: decoded.width,
+              height: decoded.height,
+              channels: 4,
+            },
+          });
+        } else {
+          pipeline = sharp(buffer);
+        }
+
+        // Resize down if excessively large (>1920px) and convert to WebP at quality 80
+        buffer = await pipeline
+          .resize({ width: 1920, height: 1920, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80 })
           .toBuffer();
 
-        // If still > 250KB, try reducing quality down to 50
-        while (avifBuffer.length > 250 * 1024 && quality > 50) {
-          quality -= 10;
-          avifBuffer = await sharp(buffer)
-            .avif({ quality, lossless: false })
-            .toBuffer();
-        }
-
-        // If still > 250KB, resize to a max width/height of 1600px to reduce dimensions
-        if (avifBuffer.length > 250 * 1024) {
-          avifBuffer = await sharp(buffer)
-            .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-            .avif({ quality: Math.max(quality, 60), lossless: false })
-            .toBuffer();
-        }
-
-        buffer = avifBuffer;
-        finalContentType = 'image/avif';
-        
-        // Replace extension in fileName with .avif
+        finalContentType = 'image/webp';
         const nameParts = fileName.split('.');
         nameParts.pop();
-        finalFileName = `${nameParts.join('.')}.avif`;
-        
-        console.log(`⚡ Image converted to AVIF. Size reduced from ${(arrayBuffer.byteLength / 1024).toFixed(1)}KB to ${(buffer.length / 1024).toFixed(1)}KB`);
-      } catch (sharpError) {
-        console.error('❌ Failed to convert image to AVIF, uploading original:', sharpError);
+        finalFileName = `${nameParts.join('.')}.webp`;
+        console.log(`⚡ Image converted to WebP (${(buffer.length / 1024).toFixed(1)}KB)`);
+      } catch (conversionError) {
+        console.error('❌ Failed to convert image to WebP, uploading original:', conversionError);
       }
     }
 

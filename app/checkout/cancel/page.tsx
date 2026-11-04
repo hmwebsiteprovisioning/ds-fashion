@@ -79,11 +79,6 @@ function CheckoutCancelContent() {
               </li>
               <li>
                 {language === 'en'
-                  ? 'You can select "Cash on Delivery" to pay upon receiving your package.'
-                  : 'Можете да изберете опцията „Наложен платеж“ и да платите при получаване на пратката от куриер.'}
-              </li>
-              <li>
-                {language === 'en'
                   ? 'Items in your shopping bag are still saved.'
                   : 'Артикулите във вашата количка се пазят и не са загубени.'}
               </li>

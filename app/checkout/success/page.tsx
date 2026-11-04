@@ -180,6 +180,8 @@ function CheckoutSuccessContent() {
 
   const getDeliveryTypeLabel = (type: string) => {
     switch (type) {
+      case 'express':
+        return language === 'bg' ? 'Експресна доставка' : 'Express Delivery';
       case 'office':
         return language === 'bg' ? 'Офис на Еконт' : 'Econt Office';
       case 'address':
