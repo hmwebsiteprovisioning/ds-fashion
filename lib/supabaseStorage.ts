@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { prepareImageForUpload } from './prepareUploadFile';
 
 // Default bucket name - change this to match your bucket name
 // Note: Supabase Storage bucket names should be lowercase
@@ -110,8 +111,9 @@ export async function uploadFile(
     console.log(`📤 Uploading file to "${bucketName}/${filePath}"...`);
     
     // Use API route to upload (bypasses RLS with service role key)
+    const preparedFile = await prepareImageForUpload(file);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', preparedFile);
     formData.append('folder', bucketName);
 
     const response = await fetch('/api/storage/upload', {

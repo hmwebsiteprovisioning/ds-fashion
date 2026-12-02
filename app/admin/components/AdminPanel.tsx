@@ -15,6 +15,7 @@ import { ProductWithDetails } from '@/lib/types/product-types';
 import { supabase } from '@/lib/supabase';
 import { testStorageConnection, DEFAULT_BUCKET, uploadFile, getStorageUrl, listFiles } from '@/lib/supabaseStorage';
 import { generateAndUploadTestImage } from '@/lib/generateTestImage';
+import { prepareImageForUpload, isHeicFile } from '@/lib/prepareUploadFile';
 
 export default function AdminPanel() {
   const { products, setProducts, loadProducts } = useProducts();
@@ -260,7 +261,7 @@ export default function AdminPanel() {
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/') && !isHeicFile(file)) {
       alert('Моля изберете снимка (JPG, PNG, etc.)');
       return;
     }
@@ -272,8 +273,9 @@ export default function AdminPanel() {
       console.log(`📤 Uploading file: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`);
 
       // Use API route for upload (bypasses RLS)
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
       formData.append('folder', 'images');
 
       const response = await fetch('/api/storage/upload', {

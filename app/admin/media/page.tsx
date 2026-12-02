@@ -8,6 +8,7 @@ import { AdminPage, PageHeader, Section, SectionSurface, EmptyState, Card } from
 import AdminConfirmDialog from '../components/AdminConfirmDialog';
 import { useAdminToast } from '../components/AdminToast';
 import { useOptimisticMutation } from '../lib/useOptimisticMutation';
+import { prepareImageForUpload } from '@/lib/prepareUploadFile';
 
 interface MediaFile {
   name: string;
@@ -68,7 +69,7 @@ export default function MediaPage() {
     setUploading(true);
     try {
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+        const file = await prepareImageForUpload(files[i]);
         const formData = new FormData();
         formData.append('file', file);
         formData.append('folder', selectedFolder);

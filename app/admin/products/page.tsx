@@ -11,6 +11,7 @@ import { AdminPage, PageHeader, Section, SectionSurface, EmptyState, DataTableSh
 import { Package } from 'lucide-react';
 import CompleteAnimation from '@/components/CompleteAnimation';
 import { adminAuthHeaders } from '@/lib/admin-auth-headers';
+import { prepareImageForUpload } from '@/lib/prepareUploadFile';
 
 // Select All Checkbox Component for Variant Characteristics
 function VariantSelectAllCheckbox({
@@ -1004,8 +1005,9 @@ export default function ProductsPage() {
     }
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
 
       const response = await fetch('/api/storage/upload', {
         method: 'POST',

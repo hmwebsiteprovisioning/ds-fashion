@@ -8,6 +8,7 @@ import { useProductTypes } from '@/context/ProductTypeContext';
 import { useProperties } from '@/context/PropertiesContext';
 import { translations } from '@/lib/translations';
 import { ProductWithDetails, ProductVariantWithDetails, Property, PropertyValue, ProductImage } from '@/lib/types/product-types';
+import { prepareImageForUpload, isHeicFile } from '@/lib/prepareUploadFile';
 
 interface EditProductVariantsModalProps {
   product: ProductWithDetails | null;
@@ -928,7 +929,7 @@ function VariantModal({
   };
 
   const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/') && !isHeicFile(file)) {
       alert(language === 'bg' ? 'Моля изберете снимка (JPG, PNG, etc.)' : 'Please select an image (JPG, PNG, etc.)');
       return;
     }
@@ -941,8 +942,9 @@ function VariantModal({
     setUploadingImages(prev => [...prev, tempId]);
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const uploadFormData = new FormData();
-      uploadFormData.append('file', file);
+      uploadFormData.append('file', preparedFile);
       uploadFormData.append('folder', 'images');
 
       const response = await fetch('/api/storage/upload', {

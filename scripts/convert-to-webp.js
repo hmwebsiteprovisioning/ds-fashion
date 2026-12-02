@@ -1,10 +1,30 @@
+const fs = require('fs');
+const path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 const sharp = require('sharp');
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://oxgyzilaxxeubagoeekh.supabase.co';
-const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94Z3l6aWxheHhldWJhZ29lZWtoIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4Mzg0ODc4MCwiZXhwIjoyMDk5NDI0NzgwfQ.i6xNUCtJyqkpmQYKszbDn7Dy7tGplGUKq73BXeN0ozQ';
+// Load .env.local if env vars are not already present
+const envPath = path.join(process.cwd(), '.env.local');
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/);
+    if (m && !process.env[m[1]]) {
+      process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
+  }
+}
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SERVICE_KEY) {
+  console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  process.exit(1);
+}
 
 const sb = createClient(SUPABASE_URL, SERVICE_KEY);
+const SUPABASE_HOST = new URL(SUPABASE_URL).hostname;
 
 let heicDecode = null;
 async function getHeicDecode() {
@@ -17,7 +37,7 @@ async function getHeicDecode() {
 
 async function convertUrlToWebp(imageUrl) {
   try {
-    if (!imageUrl || imageUrl.endsWith('.svg') || imageUrl.endsWith('.webp')) {
+    if (!imageUrl || imageUrl.toLowerCase().endsWith('.svg') || imageUrl.toLowerCase().endsWith('.webp')) {
       return imageUrl;
     }
 
@@ -30,7 +50,7 @@ async function convertUrlToWebp(imageUrl) {
     const buf = Buffer.from(await res.arrayBuffer());
     let webpBuf;
 
-    if (imageUrl.toLowerCase().endsWith('.heic') || imageUrl.toLowerCase().endsWith('.heif')) {
+    if (/\.(heic|heif)(\?.*)?$/i.test(imageUrl)) {
       const decoder = await getHeicDecode();
       const decoded = await decoder({ buffer: buf });
       webpBuf = await sharp(Buffer.from(decoded.data), {
@@ -46,7 +66,6 @@ async function convertUrlToWebp(imageUrl) {
         .toBuffer();
     }
 
-    // Determine storage path
     const urlObj = new URL(imageUrl);
     const prefix = '/storage/v1/object/public/products/';
     const pathIndex = urlObj.pathname.indexOf(prefix);
@@ -58,7 +77,6 @@ async function convertUrlToWebp(imageUrl) {
       relativePath = 'images/' + parts[parts.length - 1];
     }
 
-    // Replace extension with .webp
     const newPath = relativePath.replace(/\.(jpeg|jpg|png|heic|heif|avif)$/i, '.webp');
 
     const { error: uploadError } = await sb.storage
@@ -82,65 +100,124 @@ async function convertUrlToWebp(imageUrl) {
 }
 
 async function run() {
-  console.log('--- Starting WebP conversion migration (all pages) ---');
+  console.log('--- Starting WebP conversion migration (all tables) ---');
 
   const urlMap = new Map();
-  let totalUpdated = 0;
+  const convertCached = async (oldUrl) => {
+    if (!oldUrl || !oldUrl.includes(SUPABASE_HOST)) return null;
+    if (oldUrl.toLowerCase().endsWith('.webp') || oldUrl.toLowerCase().endsWith('.svg')) return null;
+    if (urlMap.has(oldUrl)) return urlMap.get(oldUrl);
+    console.log(`Converting: ${oldUrl.split('/').pop()}`);
+    const newUrl = await convertUrlToWebp(oldUrl);
+    urlMap.set(oldUrl, newUrl);
+    return newUrl;
+  };
 
-  while (true) {
-    // Fetch batch of rows that are not yet .webp and not .svg
-    const { data: pImages, error: piErr } = await sb
-      .from('product_images')
-      .select('productimageid, imageurl')
-      .ilike('imageurl', '%oxgyzilaxxeubagoeekh%')
-      .not('imageurl', 'ilike', '%.webp')
-      .not('imageurl', 'ilike', '%.svg')
-      .limit(500);
+  // 1. product_images (prioritize HEIC/HEIF first, then any other non-webp/svg)
+  let totalPiUpdated = 0;
+  for (const mode of ['heic', 'other']) {
+    while (true) {
+      let query = sb
+        .from('product_images')
+        .select('productimageid, imageurl')
+        .ilike('imageurl', `%${SUPABASE_HOST}%`)
+        .not('imageurl', 'ilike', '%.webp')
+        .not('imageurl', 'ilike', '%.svg')
+        .limit(500);
 
-    if (piErr) throw piErr;
-    if (!pImages || pImages.length === 0) {
-      console.log('No more product_images to convert.');
-      break;
-    }
+      if (mode === 'heic') {
+        query = query.or('imageurl.ilike.%.heic%,imageurl.ilike.%.heif%');
+      }
 
-    console.log(`Fetched batch of ${pImages.length} images to convert.`);
+      const { data: pImages, error: piErr } = await query;
+      if (piErr) throw piErr;
+      if (!pImages || pImages.length === 0) break;
 
-    let batchUpdated = 0;
-    for (let i = 0; i < pImages.length; i++) {
-      const row = pImages[i];
-      const oldUrl = row.imageurl;
-      let newUrl = urlMap.get(oldUrl);
+      console.log(`[product_images:${mode}] Batch of ${pImages.length} rows`);
+      let batchUpdated = 0;
 
-      if (!newUrl) {
-        console.log(`Converting: ${oldUrl.split('/').pop()}`);
-        newUrl = await convertUrlToWebp(oldUrl);
-        if (newUrl) {
-          urlMap.set(oldUrl, newUrl);
+      for (const row of pImages) {
+        const newUrl = await convertCached(row.imageurl);
+        if (newUrl && newUrl !== row.imageurl) {
+          const { error: updateErr } = await sb
+            .from('product_images')
+            .update({ imageurl: newUrl })
+            .eq('productimageid', row.productimageid);
+          if (updateErr) {
+            console.error(`Failed to update product_images ${row.productimageid}:`, updateErr.message);
+          } else {
+            batchUpdated++;
+            totalPiUpdated++;
+          }
         }
       }
 
-      if (newUrl && newUrl !== oldUrl) {
-        const { error: updateErr } = await sb
-          .from('product_images')
-          .update({ imageurl: newUrl })
-          .eq('productimageid', row.productimageid);
-        if (updateErr) {
-          console.error(`Failed to update id ${row.productimageid}:`, updateErr.message);
-        } else {
-          batchUpdated++;
-          totalUpdated++;
-        }
-      }
-    }
-
-    console.log(`Batch finished. Updated ${batchUpdated} rows (total so far: ${totalUpdated}).`);
-    if (batchUpdated === 0) {
-      console.log('No rows updated in this batch, exiting loop.');
-      break;
+      console.log(`[product_images:${mode}] Updated ${batchUpdated} rows`);
+      if (batchUpdated === 0) break;
     }
   }
 
-  console.log(`--- Finished! Total product_images rows converted to WebP: ${totalUpdated} ---`);
+  // 2. products hero_portrait_imageurl & hero_landscape_imageurl
+  const { data: prods, error: pErr } = await sb
+    .from('products')
+    .select('productid, hero_portrait_imageurl, hero_landscape_imageurl')
+    .or(`hero_portrait_imageurl.ilike.%${SUPABASE_HOST}%,hero_landscape_imageurl.ilike.%${SUPABASE_HOST}%`);
+  if (pErr) throw pErr;
+
+  let totalHeroUpdated = 0;
+  for (const prod of prods || []) {
+    const updates = {};
+    const newPortrait = await convertCached(prod.hero_portrait_imageurl);
+    if (newPortrait && newPortrait !== prod.hero_portrait_imageurl) {
+      updates.hero_portrait_imageurl = newPortrait;
+    }
+    const newLandscape = await convertCached(prod.hero_landscape_imageurl);
+    if (newLandscape && newLandscape !== prod.hero_landscape_imageurl) {
+      updates.hero_landscape_imageurl = newLandscape;
+    }
+    if (Object.keys(updates).length > 0) {
+      const { error: uErr } = await sb.from('products').update(updates).eq('productid', prod.productid);
+      if (uErr) console.error(`Failed to update product ${prod.productid}:`, uErr.message);
+      else totalHeroUpdated++;
+    }
+  }
+
+  // 3. collections imageurl
+  const { data: cols } = await sb
+    .from('collections')
+    .select('collectionid, imageurl')
+    .ilike('imageurl', `%${SUPABASE_HOST}%`);
+  let totalColsUpdated = 0;
+  for (const col of cols || []) {
+    const newUrl = await convertCached(col.imageurl);
+    if (newUrl && newUrl !== col.imageurl) {
+      const { error: uErr } = await sb.from('collections').update({ imageurl: newUrl }).eq('collectionid', col.collectionid);
+      if (!uErr) totalColsUpdated++;
+    }
+  }
+
+  // 4. product_types imageurl
+  const { data: pts } = await sb
+    .from('product_types')
+    .select('producttypeid, imageurl')
+    .ilike('imageurl', `%${SUPABASE_HOST}%`);
+  let totalPtsUpdated = 0;
+  for (const pt of pts || []) {
+    const newUrl = await convertCached(pt.imageurl);
+    if (newUrl && newUrl !== pt.imageurl) {
+      const { error: uErr } = await sb.from('product_types').update({ imageurl: newUrl }).eq('producttypeid', pt.producttypeid);
+      if (!uErr) totalPtsUpdated++;
+    }
+  }
+
+  console.log('--- Migration summary ---');
+  console.log('product_images updated:', totalPiUpdated);
+  console.log('products hero updated:', totalHeroUpdated);
+  console.log('collections updated:', totalColsUpdated);
+  console.log('product_types updated:', totalPtsUpdated);
 }
 
-run().catch(console.error);
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

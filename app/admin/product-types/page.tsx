@@ -11,6 +11,7 @@ import { AdminPage, PageHeader, Section, SectionSurface, EmptyState, DataTableSh
 import { Tag } from 'lucide-react';
 import CompleteAnimation from '@/components/CompleteAnimation';
 import { adminAuthHeaders } from '@/lib/admin-auth-headers';
+import { prepareImageForUpload } from '@/lib/prepareUploadFile';
 
 type ProductTypeRow = ProductType & {
   properties?: Array<{ propertyid: string; name: string }>;
@@ -62,8 +63,9 @@ export default function ProductTypesPage() {
 
     setUploadingImage(true);
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
 
       const response = await fetch('/api/storage/upload', {
         method: 'POST',

@@ -2,6 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase';
 import { DEFAULT_BUCKET } from '@/lib/supabaseStorage';
 
+export const runtime = 'nodejs';
+
+function isHeicBuffer(buf: Buffer): boolean {
+  if (buf.length < 12) return false;
+  const ftyp = buf.subarray(4, 8).toString('ascii');
+  if (ftyp !== 'ftyp') return false;
+  const brand = buf.subarray(8, 12).toString('ascii').replace(/\0/g, ' ').trim();
+  return ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand);
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -107,7 +117,11 @@ export async function POST(request: NextRequest) {
     let finalContentType = file.type;
 
     const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
-    const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.(heic|heif)$/i.test(file.name);
+    const isHeic =
+      file.type === 'image/heic' ||
+      file.type === 'image/heif' ||
+      /\.(heic|heif)$/i.test(file.name) ||
+      isHeicBuffer(buffer);
 
     // Convert raster images (HEIC, JPEG, PNG, etc.) to optimized WebP for maximum compression and 98%+ browser compatibility
     if (!isSvg) {
@@ -127,7 +141,7 @@ export async function POST(request: NextRequest) {
             },
           });
         } else {
-          pipeline = sharp(buffer);
+          pipeline = sharp(buffer).rotate();
         }
 
         // Resize down if excessively large (>1920px) and convert to WebP at quality 80
@@ -138,11 +152,21 @@ export async function POST(request: NextRequest) {
 
         finalContentType = 'image/webp';
         const nameParts = fileName.split('.');
-        nameParts.pop();
+        if (nameParts.length > 1) nameParts.pop();
         finalFileName = `${nameParts.join('.')}.webp`;
         console.log(`⚡ Image converted to WebP (${(buffer.length / 1024).toFixed(1)}KB)`);
       } catch (conversionError) {
-        console.error('❌ Failed to convert image to WebP, uploading original:', conversionError);
+        console.error('❌ Failed to convert image to WebP:', conversionError);
+        // Never allow raw HEIC/HEIF files into storage because PC/Android browsers cannot render them
+        if (isHeic) {
+          return NextResponse.json(
+            {
+              error: 'Failed to convert HEIC image to WebP. Please retry or upload a JPG/PNG/WebP image.',
+              details: conversionError instanceof Error ? conversionError.message : String(conversionError),
+            },
+            { status: 422 }
+          );
+        }
       }
     }
 

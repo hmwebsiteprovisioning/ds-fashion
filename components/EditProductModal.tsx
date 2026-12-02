@@ -7,6 +7,7 @@ import { Property, PropertyValue } from '@/lib/types/product-types';
 import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { translations } from '@/lib/translations';
+import { prepareImageForUpload, isHeicFile } from '@/lib/prepareUploadFile';
 
 // Select All Checkbox Component with proper indeterminate state handling
 function SelectAllCheckbox({
@@ -474,7 +475,7 @@ export default function EditProductModal({ product, onClose, onSave }: EditProdu
   };
 
   const handleImageUpload = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith('image/') && !isHeicFile(file)) {
       alert(language === 'bg' ? 'Моля изберете снимка (JPG, PNG, etc.)' : 'Please select an image (JPG, PNG, etc.)');
       return;
     }
@@ -493,11 +494,12 @@ export default function EditProductModal({ product, onClose, onSave }: EditProdu
     setUploadingImages(prev => [...prev, tempId]);
 
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const uploadFormData = new FormData();
-      uploadFormData.append('file', file);
+      uploadFormData.append('file', preparedFile);
       uploadFormData.append('folder', 'images');
 
-      console.log('📤 Uploading image:', file.name, file.size, file.type);
+      console.log('📤 Uploading image:', preparedFile.name, preparedFile.size, preparedFile.type);
 
       const response = await fetch('/api/storage/upload', {
         method: 'POST',

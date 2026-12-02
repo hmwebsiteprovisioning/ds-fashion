@@ -7,6 +7,7 @@ import { AdminPage, PageHeader, Section, Card, EmptyState } from '../components/
 import { Plus, Trash2, Edit2, Upload, Image as ImageIcon } from 'lucide-react';
 import AdminModal from '../components/AdminModal';
 import { adminAuthHeaders } from '@/lib/admin-auth-headers';
+import { prepareImageForUpload } from '@/lib/prepareUploadFile';
 
 const BG_MAP: Record<string, string> = {
   'а': 'a',  'б': 'b',  'в': 'v',  'г': 'g',  'д': 'd',
@@ -99,8 +100,9 @@ export default function CollectionsPage() {
 
     setUploadingImage(true);
     try {
+      const preparedFile = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', preparedFile);
 
       const response = await fetch('/api/storage/upload', {
         method: 'POST',
