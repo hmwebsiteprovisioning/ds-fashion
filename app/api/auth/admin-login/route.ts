@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyAdminAccess } from '@/lib/auth-admin'
+import { withRateLimit, createRateLimitResponse } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
+    const rateLimit = await withRateLimit(request, 'login')
+    if (!rateLimit.allowed) {
+      return createRateLimitResponse(rateLimit.headers)
+    }
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
@@ -82,6 +87,7 @@ export async function POST(request: NextRequest) {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
+        path: '/',
         maxAge: 60 * 60 * 24 * 7 // 7 days
       })
       
@@ -89,6 +95,7 @@ export async function POST(request: NextRequest) {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
+        path: '/',
         maxAge: 60 * 60 * 24 * 30 // 30 days
       })
     }

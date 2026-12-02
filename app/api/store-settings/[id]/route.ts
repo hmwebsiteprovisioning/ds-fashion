@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
+import { verifyAdminRequest } from '@/lib/auth-admin';
 // PUT - Update store settings by ID
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = supabaseAdmin;
     const body = await request.json()

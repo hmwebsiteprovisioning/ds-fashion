@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { adjustVariantQuantityByDelta } from '@/lib/admin-order-stock';
 
@@ -8,6 +9,8 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ variantId: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { variantId } = await params;
     const body = await request.json();

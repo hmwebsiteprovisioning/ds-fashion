@@ -33,6 +33,17 @@ export default function AdminProtectedLayout({ children }: AdminProtectedLayoutP
           return;
         }
 
+        // Keep HTTP-only server cookies synced with the active Supabase session
+        if (session.access_token) {
+          fetch('/api/auth/admin-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              access_token: session.access_token,
+              refresh_token: session.refresh_token,
+            }),
+          }).catch(() => {});
+        }
         setIsAuthenticated(true);
         localStorage.setItem('admin_authenticated', 'true');
         localStorage.setItem('isAdmin', 'true');
@@ -61,6 +72,16 @@ export default function AdminProtectedLayout({ children }: AdminProtectedLayoutP
           localStorage.setItem('admin_user_email', session.user.email || '');
         }
       } else if (event === 'TOKEN_REFRESHED' && session) {
+        if (session.access_token) {
+          fetch('/api/auth/admin-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              access_token: session.access_token,
+              refresh_token: session.refresh_token,
+            }),
+          }).catch(() => {});
+        }
         setIsAuthenticated(true);
       }
     });

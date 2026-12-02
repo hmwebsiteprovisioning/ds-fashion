@@ -53,7 +53,7 @@ export default function AboutPage() {
         <div className="max-w-6xl mx-auto px-3 sm:px-4 lg:px-8 py-12 sm:py-16 lg:py-24">
           <div className="text-center mb-12 sm:mb-16">
             <h1
-              className="font-serif-display text-4xl sm:text-5xl lg:text-6xl mb-4 sm:mb-6 transition-colors duration-300"
+              className="font-serif-display text-4xl sm:text-5xl lg:text-6xl mb-4 sm:mb-6 transition-colors duration-300 text-balance"
               style={{ color: theme.colors.text }}
             >
               {t.aboutUs || 'About Us'}
@@ -282,6 +282,113 @@ export default function AboutPage() {
           </section>
             </>
           )}
+
+          {/* AEO / GEO Question-Led FAQ & Structured Delivery/Payment Summary */}
+          <section className="mt-12 sm:mt-16 space-y-8" aria-labelledby="faq-heading">
+            <div className="text-center">
+              <h2
+                id="faq-heading"
+                className="font-serif-display text-2xl sm:text-3xl mb-3 text-balance"
+                style={{ color: theme.colors.text }}
+              >
+                {language === 'bg' ? 'Често задавани въпроси' : 'Frequently Asked Questions'}
+              </h2>
+              <p className="text-sm sm:text-base max-w-2xl mx-auto text-pretty" style={{ color: theme.colors.textSecondary }}>
+                {language === 'bg'
+                  ? 'Ясна и актуална информация за начините на доставка, плащане и условията за връщане.'
+                  : 'Clear details on delivery methods, payment options, and our 14-day return policy.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <article
+                className="p-6 rounded-lg border"
+                style={{ backgroundColor: theme.colors.cardBg, borderColor: theme.colors.border }}
+              >
+                <h3 className="text-base font-semibold mb-2 text-balance" style={{ color: theme.colors.text }}>
+                  {language === 'bg' ? 'Какви са начините и сроковете за доставка?' : 'What are the delivery methods and timeframes?'}
+                </h3>
+                <p className="text-sm leading-relaxed text-pretty" style={{ color: theme.colors.textSecondary }}>
+                  {language === 'bg'
+                    ? 'Предлагаме Експресна доставка до адрес за 1 работен ден и доставка до Офис на Еконт за 1–2 работни дни на територията на България. Поръчките над 100 лв. са с безплатна доставка.'
+                    : 'We offer Express Delivery to your address in 1 business day and Econt Office pickup in 1–2 business days across Bulgaria. Orders over 100 BGN qualify for free shipping.'}
+                </p>
+              </article>
+
+              <article
+                className="p-6 rounded-lg border"
+                style={{ backgroundColor: theme.colors.cardBg, borderColor: theme.colors.border }}
+              >
+                <h3 className="text-base font-semibold mb-2 text-balance" style={{ color: theme.colors.text }}>
+                  {language === 'bg' ? 'Как мога да платя поръчката си?' : 'Which payment methods are accepted?'}
+                </h3>
+                <p className="text-sm leading-relaxed text-pretty" style={{ color: theme.colors.textSecondary }}>
+                  {language === 'bg'
+                    ? 'Всички поръчки се заплащат сигурно онлайн с дебитна или кредитна карта (Visa, Mastercard, Maestro през myPOS) или чрез банков превод по сметка на магазина.'
+                    : 'All orders are paid securely online by debit or credit card (Visa, Mastercard, Maestro via myPOS) or by bank transfer.'}
+                </p>
+              </article>
+
+              <article
+                className="p-6 rounded-lg border"
+                style={{ backgroundColor: theme.colors.cardBg, borderColor: theme.colors.border }}
+              >
+                <h3 className="text-base font-semibold mb-2 text-balance" style={{ color: theme.colors.text }}>
+                  {language === 'bg' ? 'Какъв е срокът за връщане или замяна?' : 'What is the return and exchange policy?'}
+                </h3>
+                <p className="text-sm leading-relaxed text-pretty" style={{ color: theme.colors.textSecondary }}>
+                  {language === 'bg'
+                    ? 'Можете да върнете или замените всеки артикул в срок до 14 календарни дни от получаването, стига продуктът да е в запазен търговски вид с оригиналните си етикети.'
+                    : 'You can return or exchange any item within 14 calendar days of delivery, provided it is unworn and in its original condition with tags attached.'}
+                </p>
+              </article>
+            </div>
+
+            <div
+              className="rounded-lg border overflow-hidden"
+              style={{ backgroundColor: theme.colors.cardBg, borderColor: theme.colors.border }}
+            >
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                    <th className="px-5 py-3 font-medium" style={{ color: theme.colors.text }}>
+                      {language === 'bg' ? 'Метод на доставка' : 'Delivery Option'}
+                    </th>
+                    <th className="px-5 py-3 font-medium" style={{ color: theme.colors.text }}>
+                      {language === 'bg' ? 'Срок' : 'Estimated Time'}
+                    </th>
+                    <th className="px-5 py-3 font-medium" style={{ color: theme.colors.text }}>
+                      {language === 'bg' ? 'Условия' : 'Details'}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  <tr style={{ borderBottom: `1px solid ${theme.colors.border}` }}>
+                    <td className="px-5 py-3 font-medium" style={{ color: theme.colors.text }}>
+                      {language === 'bg' ? 'Експресна доставка' : 'Express Delivery'}
+                    </td>
+                    <td className="px-5 py-3" style={{ color: theme.colors.textSecondary }}>
+                      {language === 'bg' ? '1 работен ден' : '1 business day'}
+                    </td>
+                    <td className="px-5 py-3" style={{ color: theme.colors.textSecondary }}>
+                      {language === 'bg' ? 'Доставка до посочен адрес; безплатна над 100 лв.' : 'Direct to address; free over 100 BGN'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-5 py-3 font-medium" style={{ color: theme.colors.text }}>
+                      {language === 'bg' ? 'Офис на Еконт' : 'Econt Office'}
+                    </td>
+                    <td className="px-5 py-3" style={{ color: theme.colors.textSecondary }}>
+                      {language === 'bg' ? '1–2 работни дни' : '1–2 business days'}
+                    </td>
+                    <td className="px-5 py-3" style={{ color: theme.colors.textSecondary }}>
+                      {language === 'bg' ? 'Получаване в избран офис на Еконт; безплатна над 100 лв.' : 'Pickup at chosen Econt office; free over 100 BGN'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </div>
     </PublicPageLayout>

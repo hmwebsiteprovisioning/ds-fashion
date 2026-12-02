@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 // Input validation helper
@@ -44,6 +45,8 @@ function sanitizeInput(input: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { data: discounts, error } = await supabaseAdmin
       .from('discounts')
@@ -73,6 +76,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = await request.json();
     const { code, description, type, value, isactive, expiresat } = body;
@@ -141,6 +146,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = await request.json();
     const { discountid, code, description, type, value, isactive, expiresat } = body;
@@ -226,6 +233,8 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { searchParams } = new URL(request.url);
     const discountid = searchParams.get('id');

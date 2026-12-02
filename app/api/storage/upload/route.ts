@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { createServerClient } from '@/lib/supabase';
 import { DEFAULT_BUCKET } from '@/lib/supabaseStorage';
+import { withRateLimit, createRateLimitResponse } from '@/lib/rateLimit';
 
 export const runtime = 'nodejs';
 
@@ -13,6 +15,10 @@ function isHeicBuffer(buf: Buffer): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
+  const rateLimit = await withRateLimit(request, 'upload');
+  if (!rateLimit.allowed) return createRateLimitResponse(rateLimit.headers);
   try {
     const formData = await request.formData();
     const file = formData.get('file') as File;

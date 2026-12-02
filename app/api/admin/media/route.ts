@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { DEFAULT_BUCKET } from '@/lib/supabaseStorage';
 
@@ -69,6 +70,8 @@ async function listFilesRecursive(
 }
 
 export async function GET(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { searchParams } = new URL(request.url);
     const folder = searchParams.get('folder') || '';
@@ -92,6 +95,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { searchParams } = new URL(request.url);
     const filePath = searchParams.get('path');

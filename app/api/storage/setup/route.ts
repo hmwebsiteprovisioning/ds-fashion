@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { createServerClient } from '@/lib/supabase';
 import { DEFAULT_BUCKET } from '@/lib/supabaseStorage';
 
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = createServerClient();
 
@@ -84,6 +87,8 @@ export async function POST(request: NextRequest) {
 
 // GET - Check bucket status
 export async function GET(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = createServerClient();
 

@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 interface OrderWithItems {
@@ -48,6 +49,8 @@ interface OrderWithItems {
 }
 
 export async function GET(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     // Fetch all orders with their items and customer info (simplified)
     const { data: orders, error: ordersError } = await supabaseAdmin

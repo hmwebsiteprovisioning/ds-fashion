@@ -1,9 +1,12 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
+import { withRateLimit, createRateLimitResponse } from '@/lib/rateLimit';
 import { createMyposCheckoutSession } from '@/lib/payments/create-mypos-session';
 import { isMyposConfigured } from '@/lib/payments/mypos-config';
 import type { OrderData } from '@/lib/orders';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const rateLimit = await withRateLimit(request, 'checkout');
+  if (!rateLimit.allowed) return createRateLimitResponse(rateLimit.headers);
   let body: unknown;
   try {
     body = await request.json();

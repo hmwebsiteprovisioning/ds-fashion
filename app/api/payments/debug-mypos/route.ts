@@ -2,8 +2,11 @@ import { NextResponse } from 'next/server';
 import nodeCrypto from 'crypto';
 import { getMyposConfig } from '@/lib/payments/mypos-config';
 import { signMyposData, verifyMyposSignature, getMyposCheckoutUrl } from '@/lib/payments/mypos-client';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 
 export async function GET(request: Request) {
+  const auth = await verifyAdminRequest(request);
+  if (!auth.ok) return auth.response;
   const origin = request.headers.get('origin') || request.headers.get('referer');
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
   const proto = request.headers.get('x-forwarded-proto') || 'https';

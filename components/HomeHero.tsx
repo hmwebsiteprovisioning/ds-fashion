@@ -84,10 +84,10 @@ export default function HomeHero({ products = [], isLoading = false }: HomeHeroP
       <section className="relative overflow-hidden bg-ds-section min-h-[480px]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center min-h-[480px]">
           <div className="relative z-10 max-w-lg py-14">
-            <h1 className="font-serif-display text-[2.5rem] sm:text-[3.5rem] lg:text-[4rem] leading-[1.05] text-ds-text mb-5 text-left">
+            <h1 className="font-serif-display text-[2.5rem] sm:text-[3.5rem] lg:text-[4rem] leading-[1.05] text-ds-text mb-5 text-left text-balance">
               {language === 'bg' ? <>Луксът е в<br />детайлите.</> : <>Luxury is in<br />the details.</>}
             </h1>
-            <p className="text-[15px] text-ds-text-secondary leading-relaxed mb-8 max-w-sm text-left">
+            <p className="text-[15px] text-ds-text-secondary leading-relaxed mb-8 max-w-sm text-left text-pretty">
               {language === 'bg'
                 ? 'Премиум материали, вечен дизайн и безкомпромисно качество. Създадено за всеки ден.'
                 : 'Premium materials, timeless design and uncompromising quality. Made for every day.'}
@@ -112,6 +112,9 @@ export default function HomeHero({ products = [], isLoading = false }: HomeHeroP
             <img
               src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1000&q=85"
               alt="Luxury fashion collection"
+              fetchPriority="high"
+              loading="eager"
+              decoding="async"
               className="w-full h-full object-cover"
               style={{ objectPosition: '40% center' }}
             />
@@ -132,6 +135,9 @@ export default function HomeHero({ products = [], isLoading = false }: HomeHeroP
           <img
             src={activeProduct.hero_portrait_imageurl || activeProduct.images[0]}
             alt={activeProduct.name}
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
             className="w-full h-full object-cover opacity-85"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/40" />
@@ -143,6 +149,9 @@ export default function HomeHero({ products = [], isLoading = false }: HomeHeroP
               <img
                 src={activeProduct.hero_landscape_imageurl.trim()}
                 alt={activeProduct.name}
+                fetchPriority="high"
+                loading="eager"
+                decoding="async"
                 className="w-full h-full object-cover opacity-85"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-black/75" />
@@ -165,6 +174,9 @@ export default function HomeHero({ products = [], isLoading = false }: HomeHeroP
                 <img
                   src={activeProduct.hero_portrait_imageurl || activeProduct.images[0]}
                   alt={activeProduct.name}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
                   className="h-full w-auto max-w-full object-contain mx-auto transition-transform duration-700 ease-out"
                 />
               </div>

@@ -1,11 +1,14 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 const TABLE_KEY = 'order_tracking';
 
 export async function GET(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const userId = request.nextUrl.searchParams.get('userId');
     if (!userId) {
@@ -35,6 +38,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = await request.json();
     const { userId, name, visible_columns, filters, sorting, is_default } = body as {
@@ -121,6 +126,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const id = request.nextUrl.searchParams.get('id');
     const userId = request.nextUrl.searchParams.get('userId');

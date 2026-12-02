@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 // GET - Fetch all active testimonials ordered by sortorder
@@ -35,6 +36,8 @@ export async function GET() {
 
 // POST - Create new testimonial
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = supabaseAdmin;
     const body = await request.json();

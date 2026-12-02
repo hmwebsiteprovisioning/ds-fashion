@@ -3,8 +3,12 @@ import bcrypt from 'bcryptjs'
 import { passwordResetSchema } from '@/lib/zodSchemas'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
+import { withRateLimit, createRateLimitResponse } from '@/lib/rateLimit'
+
 export async function POST(request: NextRequest) {
   try {
+    const rateLimit = await withRateLimit(request, 'passwordReset')
+    if (!rateLimit.allowed) return createRateLimitResponse(rateLimit.headers)
     const body = await request.json()
 
     // Validate input with Zod

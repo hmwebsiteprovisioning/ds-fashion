@@ -3,9 +3,12 @@ import bcrypt from 'bcryptjs'
 import { changePasswordSchema } from '@/lib/zodSchemas'
 import { ValidationService } from '@/lib/validation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { withRateLimit, createRateLimitResponse } from '@/lib/rateLimit'
 
 export async function POST(request: NextRequest) {
   try {
+    const rateLimit = await withRateLimit(request, 'passwordReset')
+    if (!rateLimit.allowed) return createRateLimitResponse(rateLimit.headers)
     const body = await request.json()
     const { userId, currentPassword, newPassword } = body
 

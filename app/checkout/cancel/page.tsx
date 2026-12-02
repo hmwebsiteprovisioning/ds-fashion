@@ -49,7 +49,7 @@ function CheckoutCancelContent() {
           </div>
 
           {/* Heading */}
-          <h1 className="font-serif-display text-3xl sm:text-4xl text-ds-gold mb-3">
+          <h1 className="font-serif-display text-3xl sm:text-4xl text-ds-gold mb-3 text-balance">
             {language === 'en' ? 'Payment Cancelled' : 'Плащането беше отказано'}
           </h1>
 
@@ -89,7 +89,7 @@ function CheckoutCancelContent() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10">
             <button
               onClick={() => router.push('/checkout')}
-              className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-ds-gold to-ds-gold-light hover:brightness-110 text-ds-main font-semibold rounded-lg transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-ds-gold/20"
+              className="w-full sm:w-auto px-8 py-3.5 bg-ds-gold hover:bg-ds-gold-dark text-white font-semibold rounded-lg transition-colors duration-200 flex items-center justify-center gap-2"
             >
               <RefreshCw className="w-4 h-4" />
               {language === 'en' ? 'Try Again' : 'Опитай отново'}

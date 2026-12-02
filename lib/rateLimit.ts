@@ -43,6 +43,22 @@ try {
         analytics: true,
         prefix: 'ratelimit:password-reset',
       }),
+
+      // Media uploads - generous for admin bulk upload, blocks abuse
+      upload: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(60, '10 m'),
+        analytics: true,
+        prefix: 'ratelimit:upload',
+      }),
+
+      // Checkout session creation - protects payment gateway
+      checkout: new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(20, '10 m'),
+        analytics: true,
+        prefix: 'ratelimit:checkout',
+      }),
     }
   }
 } catch (error) {
@@ -79,7 +95,7 @@ export function getClientIp(request: NextRequest): string {
  * Returns { success: true } if allowed, or { success: false, reset: timestamp } if blocked
  */
 export async function checkRateLimit(
-  limiterType: 'login' | 'register' | 'passwordReset',
+  limiterType: 'login' | 'register' | 'passwordReset' | 'upload' | 'checkout',
   identifier: string
 ): Promise<{ success: boolean; limit?: number; remaining?: number; reset?: number; retryAfter?: number }> {
   // If rate limiting is not configured, allow all requests
@@ -127,7 +143,7 @@ export async function checkRateLimit(
  */
 export async function withRateLimit(
   request: NextRequest,
-  limiterType: 'login' | 'register' | 'passwordReset',
+  limiterType: 'login' | 'register' | 'passwordReset' | 'upload' | 'checkout',
   customIdentifier?: string
 ): Promise<{ allowed: boolean; headers: Record<string, string> }> {
   const ip = getClientIp(request)

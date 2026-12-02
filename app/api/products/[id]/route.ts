@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { createServerClient } from '@/lib/supabase';
 import { ProductVariantPropertyValue } from '@/lib/types/product-types';
 import { isVerifiedAdminRequest } from '@/lib/api/is-verified-admin-request';
@@ -355,6 +356,8 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = createServerClient();
     const { id } = await params;
@@ -617,6 +620,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = createServerClient();
     const { id } = await params;

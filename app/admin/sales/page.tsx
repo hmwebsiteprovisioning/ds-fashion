@@ -1313,7 +1313,7 @@ function SalesPageContent() {
                                           </p>
                                           <div className="text-xs text-gray-500 space-y-0.5 sm:space-y-1 mt-1">
                                             {item.product.name === 'Unknown Product' ? (
-                                              <p className="text-red-500">{language === 'bg' ? '⚠️ Липсва информация за продукта' : '⚠️ Product data missing'}</p>
+                                              <p className="text-red-500">{language === 'bg' ? 'Липсва информация за продукта' : 'Product data missing'}</p>
                                             ) : (
                                               <>
                                                 {/* Display all properties */}
@@ -1564,7 +1564,7 @@ function SalesPageContent() {
                                     </p>
                                     <div className="text-xs text-gray-500 space-y-0.5 mb-2">
                                       {item.product.name === 'Unknown Product' ? (
-                                        <p className="text-red-500">{language === 'bg' ? '⚠️ Липсва информация за продукта' : '⚠️ Product data missing'}</p>
+                                        <p className="text-red-500">{language === 'bg' ? 'Липсва информация за продукта' : 'Product data missing'}</p>
                                       ) : (
                                         <>
                                           {/* Display all properties */}

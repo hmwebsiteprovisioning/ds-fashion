@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { createServerClient } from '@/lib/supabase';
 
 // GET - Fetch all properties with their values (with fallback for missing table)
@@ -105,6 +106,8 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new property
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = createServerClient();
     const body = await request.json();

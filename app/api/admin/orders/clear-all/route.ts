@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { deleteOrderByOrderId } from '@/lib/admin-delete-order';
 
@@ -10,6 +11,8 @@ const CONFIRM_PHRASE = 'DELETE_ALL_ORDERS';
  * Deletes every order (and items, related rows). Requires exact confirm phrase in JSON body.
  */
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = await request.json().catch(() => ({}));
     if (body?.confirm !== CONFIRM_PHRASE) {

@@ -1,12 +1,15 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { adjustVariantQuantityByDelta } from '@/lib/admin-order-stock';
 
 /**
  * Register incoming stock (заприхождаване) for an existing variant.
  */
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = await request.json();
     const { productVariantId, quantity, note } = body as {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { isVerifiedAdminRequest } from '@/lib/api/is-verified-admin-request';
 
@@ -363,6 +364,8 @@ export async function GET(request: NextRequest) {
 
 // POST - Create new product with variants
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = getSupabase();
     const body = await request.json();

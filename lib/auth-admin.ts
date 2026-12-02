@@ -1,32 +1,29 @@
-import 'server-only'
+import 'server-only';
+import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { supabase as browserClient } from '@/lib/supabase-browser'
 
 export interface AdminUser {
-  id: string
-  email: string
-  role: 'admin' | 'customer'
-  fullName?: string
+  id: string;
+  email: string;
+  role: 'admin' | 'customer';
+  fullName?: string;
 }
 
-// Server-side function to verify admin access
+// Server-side function to verify admin access via profiles table
 export async function verifyAdminAccess(userId: string): Promise<{ isAdmin: boolean; user?: AdminUser }> {
   try {
-    const supabase = supabaseAdmin;
-
-    // Check the profiles table for admin role
-    const { data: profile, error } = await supabase
+    const { data: profile, error } = await supabaseAdmin
       .from('profiles')
       .select('id, email, role')
       .eq('id', userId)
-      .single()
+      .single();
 
     if (error || !profile) {
-      console.error('Profile lookup error:', error)
-      return { isAdmin: false }
+      return { isAdmin: false };
     }
 
-    const isAdmin = profile.role === 'admin'
+    const isAdmin = profile.role === 'admin';
 
     return {
       isAdmin,
@@ -34,79 +31,107 @@ export async function verifyAdminAccess(userId: string): Promise<{ isAdmin: bool
         id: profile.id,
         email: profile.email || '',
         role: profile.role,
-        fullName: profile.email?.split('@')[0] // fallback
+        fullName: profile.email?.split('@')[0],
+      },
+    };
+  } catch (error) {
+    console.error('Admin verification error:', error);
+    return { isAdmin: false };
+  }
+}
+
+function parseCookieHeader(cookieHeader: string | null): Record<string, string> {
+  const cookies: Record<string, string> = {};
+  if (!cookieHeader) return cookies;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) {
+      try {
+        cookies[key] = decodeURIComponent(val);
+      } catch {
+        cookies[key] = val;
       }
     }
-  } catch (error) {
-    console.error('Admin verification error:', error)
-    return { isAdmin: false }
   }
+  return cookies;
 }
 
-// Client-side function to get current admin session
-export async function getAdminSession(): Promise<AdminUser | null> {
-  try {
-    const { data: { session }, error } = await browserClient.auth.getSession()
-
-    if (error || !session?.user) {
-      return null
+async function resolveUserFromTokenOrRefresh(
+  accessToken: string | null,
+  refreshToken: string | null
+) {
+  if (accessToken) {
+    const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
+    if (!error && data.user) {
+      return data.user;
     }
-
-    // Verify admin access server-side
-    const response = await fetch('/api/auth/verify-admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: session.user.id })
-    })
-
-    const result = await response.json()
-
-    if (!response.ok || !result.isAdmin) {
-      return null
-    }
-
-    return result.user
-  } catch (error) {
-    console.error('Admin session error:', error)
-    return null
   }
+
+  // Fallback: if access token cookie expired, try refreshing with sb-refresh-token cookie
+  if (refreshToken && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    const anonClient = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+    const { data, error } = await anonClient.auth.refreshSession({ refresh_token: refreshToken });
+    if (!error && data.user) {
+      return data.user;
+    }
+  }
+
+  return null;
 }
 
-// Server-side function to check if current request has admin access
+/**
+ * Server-side function to require a verified admin user on an incoming API request.
+ * Accepts either `Authorization: Bearer <jwt>` or the HTTP-only `sb-access-token` cookie
+ * (with transparent refresh fallback via `sb-refresh-token`).
+ */
 export async function requireAdmin(request: Request): Promise<AdminUser> {
-  try {
-    // Get session from request (server-side)
-    const authHeader = request.headers.get('authorization')
-    if (!authHeader?.startsWith('Bearer ')) {
-      throw new Error('No authorization header')
-    }
+  const authHeader = request.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7).trim() : null;
 
-    const token = authHeader.substring(7)
-    const supabase = supabaseAdmin;
+  const cookies = parseCookieHeader(request.headers.get('cookie'));
+  const cookieAccessToken = cookies['sb-access-token'] || null;
+  const cookieRefreshToken = cookies['sb-refresh-token'] || null;
 
-    const { data: { user }, error } = await supabase.auth.getUser(token)
-
-    if (error || !user) {
-      throw new Error('Invalid token')
-    }
-
-    const { isAdmin, user: adminUser } = await verifyAdminAccess(user.id)
-
-    if (!isAdmin || !adminUser) {
-      throw new Error('Admin access required')
-    }
-
-    return adminUser
-  } catch (error) {
-    throw new Error('Authentication failed')
+  const accessToken = bearerToken || cookieAccessToken;
+  if (!accessToken && !cookieRefreshToken) {
+    throw new Error('Authentication required');
   }
+
+  const user = await resolveUserFromTokenOrRefresh(accessToken, cookieRefreshToken);
+  if (!user) {
+    throw new Error('Invalid or expired session');
+  }
+
+  const { isAdmin, user: adminUser } = await verifyAdminAccess(user.id);
+  if (!isAdmin || !adminUser) {
+    throw new Error('Admin access required');
+  }
+
+  return adminUser;
 }
 
-
-
-
-
-
-
-
-
+/**
+ * Ergonomic guard for Next.js API route handlers.
+ */
+export async function verifyAdminRequest(
+  request: Request
+): Promise<{ ok: true; admin: AdminUser } | { ok: false; response: NextResponse }> {
+  try {
+    const admin = await requireAdmin(request);
+    return { ok: true, admin };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unauthorized';
+    const status = message === 'Admin access required' ? 403 : 401;
+    return {
+      ok: false,
+      response: NextResponse.json({ success: false, error: message }, { status }),
+    };
+  }
+}

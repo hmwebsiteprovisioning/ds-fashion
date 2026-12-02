@@ -144,7 +144,7 @@ export default function FomoBadge({
       {/* Optional pulse dot */}
       {!prefersReducedMotion && (
         <span 
-          className="w-1.5 h-1.5 rounded-full animate-pulse"
+          className="w-1.5 h-1.5 rounded-full"
           style={{ backgroundColor: colors.text }}
         />
       )}

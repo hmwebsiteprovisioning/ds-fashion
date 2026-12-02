@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { getContactEmail } from '@/lib/mail';
 
 function withPublicContactEmail<T extends { email?: string | null } | null>(settings: T): T {
@@ -55,6 +56,8 @@ export async function GET() {
 
 // POST - Create default store settings (if none exist)
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const supabase = supabaseAdmin;
     const body = await request.json()

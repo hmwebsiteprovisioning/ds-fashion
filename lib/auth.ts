@@ -61,6 +61,9 @@ export async function isAdminAuthenticated(): Promise<boolean> {
 export async function signOutAdmin() {
   try {
     console.log('🚪 Signing out admin...');
+    if (typeof window !== 'undefined') {
+      await fetch('/api/auth/admin-session', { method: 'DELETE' }).catch(() => {});
+    }
     const { error } = await supabase.auth.signOut();
     if (error) {
       console.error('❌ Error signing out:', error);

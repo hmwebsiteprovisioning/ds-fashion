@@ -332,7 +332,7 @@ export default function Header({ isAdmin, setIsAdmin }: HeaderProps) {
             </div>
 
             {/* Col 2, row 2 — Nav items */}
-            <nav ref={dropdownRef} className="flex items-center justify-center gap-8 pb-[3px]">
+            <nav ref={dropdownRef} className="flex items-center justify-center gap-8 pb-1">
               {navItems.map((item) => (
                 <div key={item.id} className="relative">
                   {item.hasDropdown && 'dropdownItems' in item && item.dropdownItems?.length ? (

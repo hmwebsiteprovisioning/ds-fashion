@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { decreaseStockForOrderItems, normalizeOrderStatus } from '@/lib/admin-order-stock';
 import { generateUniqueOrderId } from '@/lib/order-id';
@@ -126,6 +127,8 @@ async function insertStatusHistory(params: {
 }
 
 export async function POST(request: NextRequest) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const body = (await request.json()) as CreateAdminOrderBody;
     if (!body.customer?.fullName || !body.customer?.phone || !body.customer?.city) {

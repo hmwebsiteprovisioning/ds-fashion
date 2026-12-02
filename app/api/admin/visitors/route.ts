@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase';
-import { getAdminSession } from '@/lib/auth';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 
 /**
  * GET endpoint to retrieve visitor analytics data
@@ -12,13 +12,8 @@ import { getAdminSession } from '@/lib/auth';
 export async function GET(request: NextRequest) {
   try {
     // Verify admin authentication
-    const session = await getAdminSession();
-    if (!session) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const auth = await verifyAdminRequest(request);
+    if (!auth.ok) return auth.response;
 
     const { searchParams } = new URL(request.url);
     const timeRange = searchParams.get('timeRange') || 'last7days';

@@ -27,6 +27,7 @@ import {
   User,
   LogOut,
   SlidersHorizontal,
+  Globe,
   type LucideIcon,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
@@ -380,7 +381,7 @@ export default function AdminSidebar({ collapsed: externalCollapsed, onToggle }:
               style={{ backgroundColor: theme.colors.secondary, color: theme.colors.text }}
             >
               <div className="flex items-center gap-2">
-                <span className="text-[14px]">🌐</span>
+                <Globe size={16} strokeWidth={1.75} />
                 {!isCollapsed && <span>{language === 'bg' ? 'Език / Language' : 'Language / Език'}</span>}
               </div>
               {!isCollapsed && (

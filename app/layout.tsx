@@ -37,6 +37,10 @@ export const metadata: Metadata = {
   creator: STORE_NAME,
   publisher: STORE_NAME,
   category: 'fashion',
+  other: {
+    'ai:entity': `${STORE_NAME} – Online Fashion Store (Bulgaria)`,
+    'ai:summary': `${STORE_NAME} offers women's and men's apparel, shoes, and accessories in Bulgaria with Express Delivery (1 business day) and Econt Office delivery (1-2 business days), card (myPOS) and bank transfer payment, and 14-day returns.`,
+  },
   robots: {
     index: true,
     follow: true,

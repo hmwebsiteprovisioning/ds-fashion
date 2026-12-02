@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyAdminAccess } from '@/lib/auth-admin'
+import { verifyAdminAccess, verifyAdminRequest } from '@/lib/auth-admin'
 
 export async function POST(request: NextRequest) {
   try {
+    const auth = await verifyAdminRequest(request)
+    if (!auth.ok) return auth.response
     const { userId } = await request.json()
 
     if (!userId) {

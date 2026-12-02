@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { isVerifiedAdminRequest } from '@/lib/api/is-verified-admin-request';
 
@@ -27,6 +28,8 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     if (!(await isVerifiedAdminRequest(request))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -78,6 +81,8 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(_request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     if (!(await isVerifiedAdminRequest(_request))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

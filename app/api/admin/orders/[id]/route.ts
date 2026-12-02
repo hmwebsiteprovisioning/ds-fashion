@@ -1,6 +1,7 @@
 export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyAdminRequest } from '@/lib/auth-admin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { sendOrderStatusEmail } from '@/lib/email';
 import {
@@ -50,6 +51,8 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { id } = await params;
     const body = await request.json();
@@ -401,6 +404,8 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { id } = await params;
     const body = (await request.json()) as PatchAdminOrderBody;
@@ -577,6 +582,8 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const __adminAuth = await verifyAdminRequest(_request);
+  if (!__adminAuth.ok) return __adminAuth.response;
   try {
     const { id } = await params;
     if (!id) {
